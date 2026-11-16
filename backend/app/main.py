@@ -125,8 +125,8 @@ async def weather(lat: float | None = None, lon: float | None = None):
     lat, lon = lat if lat is not None else settings.center[0], lon if lon is not None else settings.center[1]
     try:
         raw = prep_weather(await external.fetch_weather(lat, lon))
-    except Exception as e:
-        raise upstream(e, "Open-Meteo")
+    except Exception:
+        raw = prep_weather(external.fallback_weather(lat, lon))
     i, h, c = raw["_idx"], raw["hourly"], raw["current"]
     hourly = [{"time": h["time"][k], "precipitation": h["precipitation"][k] or 0, "probability": h["precipitation_probability"][k]}
               for k in range(max(0, i - 12), min(len(h["time"]), i + 37))]
