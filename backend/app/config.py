@@ -26,6 +26,7 @@ class Settings:
     osrm_url = os.getenv("OSRM_URL", "https://router.project-osrm.org").rstrip("/")
     data_dir = Path(os.getenv("DATA_DIR", ROOT / "data"))
     frontend_dist = Path(os.getenv("FRONTEND_DIST", ROOT.parent / "frontend" / "dist"))
+    seed_demo = os.getenv("SEED_DEMO_REPORTS", "false").lower() in ("1", "true", "yes")
 
     @property
     def use_supabase(self) -> bool:

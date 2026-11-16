@@ -1,10 +1,10 @@
 import { MapContainer } from "react-leaflet";
 import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { Basemap, IncidentMarkers, ZoneLayer } from "../components/MapParts";
 import { DataTag, Empty, ErrorState, Loading, PageHeader, SevChip, Stat } from "../components/ui";
-import { api, useAsync } from "../lib/api";
+import { api, onReportsChanged, useAsync } from "../lib/api";
 import { CENTER, CITY, ago, getPosition, when } from "../lib/util";
-import { useState } from "react";
 
 export default function Overview() {
   const nav = useNavigate();
@@ -13,6 +13,15 @@ export default function Overview() {
   const wx = useAsync(() => api.weather(), []);
   const zones = useAsync(api.zones, []);
   const [geoErr, setGeoErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    return onReportsChanged(() => {
+      reports.reload();
+      an.reload();
+      zones.reload();
+    });
+  }, [reports, an, zones]);
+
   const latest = (reports.data?.reports ?? []).slice(0, 6);
   const t = an.data?.totals;
 

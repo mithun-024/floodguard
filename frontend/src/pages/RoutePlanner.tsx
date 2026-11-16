@@ -1,9 +1,9 @@
 import L from "leaflet";
-import { FormEvent, Fragment, useState } from "react";
+import { FormEvent, Fragment, useEffect, useState } from "react";
 import { Circle, CircleMarker, MapContainer, Marker, Polyline, Tooltip } from "react-leaflet";
 import { Basemap, ClickHandler, Fit, FlyTo, IncidentMarkers } from "../components/MapParts";
 import { ErrorState, Loading, SevChip } from "../components/ui";
-import { api, useAsync } from "../lib/api";
+import { api, onReportsChanged, useAsync } from "../lib/api";
 import type { RouteOption, RouteResult, Severity, SimulatedFlood } from "../lib/types";
 import { CENTER, SEVERITIES, SEV_COLOR, cap, getPosition, when } from "../lib/util";
 
@@ -129,6 +129,13 @@ function RouteCard({ r, title, color, note }: { r: RouteOption; title: string; c
 
 export default function RoutePlanner() {
   const reports = useAsync(api.reports, []);
+
+  useEffect(() => {
+    return onReportsChanged(() => {
+      reports.reload();
+    });
+  }, [reports]);
+
   const [o, setO] = useState<P | null>(null);
   const [d, setD] = useState<P | null>(null);
   const [picking, setPicking] = useState<"o" | "d" | "flood" | null>(null);

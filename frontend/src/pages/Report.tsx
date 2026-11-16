@@ -1,9 +1,9 @@
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { CircleMarker, MapContainer } from "react-leaflet";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Basemap, ClickHandler, FlyTo } from "../components/MapParts";
 import { ErrorState, PageHeader } from "../components/ui";
-import { api, useAsync } from "../lib/api";
+import { api, notifyReportsChanged, useAsync } from "../lib/api";
 import type { Report, Severity } from "../lib/types";
 import { CENTER, SEVERITIES, SEV_COLOR, cap, downscale, getPosition } from "../lib/util";
 
@@ -11,6 +11,7 @@ const HINT: Record<Severity, string> = { low: "Wet road, passable", moderate: "A
 const WHEN = [[0, "Just now"], [15, "15 minutes ago"], [30, "30 minutes ago"], [60, "1 hour ago"], [120, "2 hours ago"]] as const;
 
 export default function ReportPage() {
+  const [sp] = useSearchParams();
   const health = useAsync(api.health, []);
   const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null);
   const [fly, setFly] = useState<[number, number] | null>(null);
@@ -25,6 +26,20 @@ export default function ReportPage() {
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<Report | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const lat = sp.get("lat");
+    const lng = sp.get("lng");
+    if (lat && lng && !isNaN(Number(lat)) && !isNaN(Number(lng))) {
+      const p = { lat: Number(lat), lng: Number(lng) };
+      setPos(p);
+      setFly([p.lat, p.lng]);
+    }
+    const lbl = sp.get("label");
+    if (lbl) setLabel(lbl);
+    const s = sp.get("severity");
+    if (s && SEVERITIES.includes(s as Severity)) setSev(s as Severity);
+  }, [sp]);
 
   const gps = async () => {
     setErr(null);
@@ -44,7 +59,15 @@ export default function ReportPage() {
     fd.append("category", cat); fd.append("severity", sev); fd.append("lat", String(pos.lat)); fd.append("lng", String(pos.lng));
     fd.append("description", desc); fd.append("location_label", label); fd.append("observed_minutes_ago", String(mins));
     if (photo) fd.append("photo", photo);
-    try { setDone(await api.submit(fd)); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+    try {
+      const res = await api.submit(fd);
+      notifyReportsChanged();
+      setDone(res);
+    } catch (x) {
+      setErr((x as Error).message);
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (done) return (

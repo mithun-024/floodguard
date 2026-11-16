@@ -8,7 +8,16 @@ export class ApiError extends Error { constructor(msg: string, public status: nu
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   let r: Response;
-  try { r = await fetch(BASE + path, init); } catch { throw new ApiError("Cannot reach the FloodGuard server. Check your connection.", 0); }
+  const mergedInit: RequestInit = {
+    cache: "no-store",
+    ...init,
+    headers: {
+      "Cache-Control": "no-cache",
+      Pragma: "no-cache",
+      ...init?.headers,
+    },
+  };
+  try { r = await fetch(BASE + path, mergedInit); } catch { throw new ApiError("Cannot reach the FloodGuard server. Check your connection.", 0); }
   if (!r.ok) {
     let msg = r.statusText;
     try { const j = await r.json(); msg = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch { /* ignore */ }
@@ -19,7 +28,47 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 const json = (method: string, body: unknown, token?: string): RequestInit => ({
   method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body),
 });
-const auth = (token: string): RequestInit => ({ headers: { Authorization: `Bearer ${token}` } });
+const auth = (token: string, method: string = "GET"): RequestInit => ({
+  method,
+  headers: { Authorization: `Bearer ${token}` }
+});
+
+const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("floodguard_channel") : null;
+
+export function notifyReportsChanged() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("floodguard:reports-updated"));
+    try {
+      localStorage.setItem("floodguard_reports_timestamp", String(Date.now()));
+    } catch { /* ignore */ }
+  }
+  bc?.postMessage({ type: "reports-updated", at: Date.now() });
+}
+
+export function onReportsChanged(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const handler = () => callback();
+  window.addEventListener("floodguard:reports-updated", handler);
+  const storageHandler = (e: StorageEvent) => {
+    if (e.key === "floodguard_reports_timestamp") callback();
+  };
+  window.addEventListener("storage", storageHandler);
+  const visHandler = () => {
+    if (document.visibilityState === "visible") callback();
+  };
+  document.addEventListener("visibilitychange", visHandler);
+  const bcHandler = (ev: MessageEvent) => {
+    if (ev.data?.type === "reports-updated") callback();
+  };
+  bc?.addEventListener("message", bcHandler);
+
+  return () => {
+    window.removeEventListener("floodguard:reports-updated", handler);
+    window.removeEventListener("storage", storageHandler);
+    document.removeEventListener("visibilitychange", visHandler);
+    bc?.removeEventListener("message", bcHandler);
+  };
+}
 
 export const api = {
   health: () => req<{ storage: string; ttl_hours: number; categories: string[] }>("/api/health"),
@@ -36,6 +85,10 @@ export const api = {
   login: (email: string, password: string) => req<{ token: string }>("/api/auth/login", json("POST", { email, password })),
   adminReports: (t: string) => req<{ reports: Report[] }>("/api/admin/reports", auth(t)),
   adminUpdate: (t: string, id: string, patch: { status?: string; severity?: string }) => req<Report>(`/api/admin/reports/${id}`, json("PATCH", patch, t)),
+  adminClearAll: (t: string) => req<{ status: string; message: string }>("/api/admin/reports/clear-all", auth(t, "POST")),
+  adminSeedDemo: (t: string) => req<{ status: string; message: string }>("/api/admin/reports/seed-demo", auth(t, "POST")),
+  demoClear: () => req<{ status: string; message: string }>("/api/demo/clear", { method: "POST" }),
+  demoSeed: () => req<{ status: string; message: string }>("/api/demo/seed", { method: "POST" }),
 };
 
 export function useAsync<T>(fn: () => Promise<T>, deps: unknown[] = []) {

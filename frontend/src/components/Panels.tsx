@@ -26,7 +26,7 @@ export function IncidentPanel({ r, onClose, onAssess }: { r: Report; onClose: ()
         <dd>{r.location_label ?? "Unnamed location"}<div className="num text-xs text-stone">{r.lat.toFixed(5)}, {r.lng.toFixed(5)}</div></dd>
         <dt className="label pt-0.5">Reported</dt><dd>{when(r.reported_at)} <span className="text-stone">({ago(r.reported_at)})</span></dd>
         <dt className="label pt-0.5">Status</dt>
-        <dd>{ver ? <span className="font-medium text-forest">Verified by moderator</span> : <span className="text-terracotta">Unverified — awaiting review</span>}</dd>
+        <dd>{r.status === "resolved" ? <span className="font-medium text-forest">Resolved & cleared</span> : r.status === "rejected" ? <span className="text-terracotta">Rejected</span> : ver ? <span className="font-medium text-forest">Verified by moderator</span> : <span className="text-terracotta">Unverified — awaiting review</span>}</dd>
         <dt className="label pt-0.5">Expires</dt><dd>{r.expires_at ? when(r.expires_at) : "Does not expire (demonstration data)"}</dd>
         <dt className="label pt-0.5">Origin</dt><dd>{r.is_demo ? <DataTag t="demonstration" /> : <DataTag t="citizen" />}</dd>
       </dl>
@@ -36,7 +36,7 @@ export function IncidentPanel({ r, onClose, onAssess }: { r: Report; onClose: ()
   );
 }
 
-export function RiskPanel({ risk, loading, error, onClose, point }: { risk: RiskResult | null; loading: boolean; error: string | null; onClose?: () => void; point?: { lat: number; lng: number } }) {
+export function RiskPanel({ risk, loading, error, onClose, point, onReportHere }: { risk: RiskResult | null; loading: boolean; error: string | null; onClose?: () => void; point?: { lat: number; lng: number }; onReportHere?: (pt: { lat: number; lng: number }) => void }) {
   return (
     <div className="panel flex max-h-full flex-col overflow-auto">
       <div className="flex items-start justify-between border-b border-charcoal/15 p-4">
@@ -72,6 +72,17 @@ export function RiskPanel({ risk, loading, error, onClose, point }: { risk: Risk
           <p className="mt-3 text-[11px] leading-snug text-stone">{risk.disclaimer} Assessed {when(risk.assessed_at)}.</p>
         </div>
       )}
+      <div className="mt-auto border-t border-charcoal/10 p-3">
+        <button
+          className="btn btn-sm btn-primary w-full text-center"
+          onClick={() => {
+            const p = point ?? (risk ? { lat: risk.lat, lng: risk.lng } : null);
+            if (p && onReportHere) onReportHere(p);
+          }}
+        >
+          + Report flood incident here
+        </button>
+      </div>
     </div>
   );
 }

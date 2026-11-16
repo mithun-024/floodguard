@@ -18,6 +18,18 @@ import uuid
 
 app = FastAPI(title="FloodGuard AI API", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"])
+
+
+@app.middleware("http")
+async def add_no_cache_headers(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
+
 if store.mode == "local":
     app.mount("/uploads", StaticFiles(directory=settings.data_dir / "uploads"), name="uploads")
 
@@ -182,7 +194,7 @@ class RouteReq(BaseModel):
 @app.post("/api/route")
 async def route(body: RouteReq):
     try:
-        active_reports = list(await store.list_reports())
+        active_reports = [r for r in await store.list_reports() if is_active(r)]
         if body.simulated_floods:
             for i, sf in enumerate(body.simulated_floods):
                 active_reports.append({
@@ -287,6 +299,30 @@ async def admin_update(rid: str, b: Patch, admin: str = Depends(auth.require_adm
     if not row:
         raise HTTPException(404, "Report not found")
     return public_view(row)
+
+
+@app.post("/api/admin/reports/seed-demo")
+async def admin_seed_demo(_: str = Depends(auth.require_admin)):
+    await store.seed_demo_reports()
+    return {"status": "ok", "message": "Demo reports loaded"}
+
+
+@app.post("/api/admin/reports/clear-all")
+async def admin_clear_all(_: str = Depends(auth.require_admin)):
+    await store.clear_reports()
+    return {"status": "ok", "message": "All reports cleared"}
+
+
+@app.post("/api/demo/seed")
+async def demo_seed():
+    await store.seed_demo_reports()
+    return {"status": "ok", "message": "Demo reports loaded"}
+
+
+@app.post("/api/demo/clear")
+async def demo_clear():
+    await store.clear_reports()
+    return {"status": "ok", "message": "All reports cleared"}
 
 
 # ---------- serve built frontend (single-service deployment) ----------

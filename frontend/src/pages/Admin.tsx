@@ -1,7 +1,7 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Empty, ErrorState, Loading, PageHeader, SevChip } from "../components/ui";
-import { api, assetUrl, useAsync } from "../lib/api";
+import { api, assetUrl, notifyReportsChanged, onReportsChanged, useAsync } from "../lib/api";
 import type { Report } from "../lib/types";
 import { SEVERITIES, ago, cap } from "../lib/util";
 
@@ -42,26 +42,77 @@ function Desk({ token, onLogout }: { token: string; onLogout: () => void }) {
   const [tab, setTab] = useState<Tab>("pending");
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [actionMsg, setActionMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    return onReportsChanged(() => {
+      list.reload();
+    });
+  }, [list]);
+
   if (list.error?.match(/expired|required/i)) { onLogout(); return null; }
 
   const act = async (r: Report, patch: { status?: string; severity?: string }) => {
-    setBusy(r.id); setErr(null);
-    try { await api.adminUpdate(token, r.id, patch); list.reload(); } catch (e) { setErr((e as Error).message); } finally { setBusy(null); }
+    setBusy(r.id); setErr(null); setActionMsg(null);
+    try {
+      await api.adminUpdate(token, r.id, patch);
+      notifyReportsChanged();
+      list.reload();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
   };
+
+  const clearAll = async () => {
+    if (!confirm("Are you sure you want to remove all reports? The map will have 0 reports.")) return;
+    setBusy("global"); setErr(null);
+    try {
+      await api.adminClearAll(token);
+      notifyReportsChanged();
+      list.reload();
+      setActionMsg("All reports cleared successfully. Overview and Live Map now show 0 reports.");
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const seedDemo = async () => {
+    setBusy("global"); setErr(null);
+    try {
+      await api.adminSeedDemo(token);
+      notifyReportsChanged();
+      list.reload();
+      setActionMsg("Sample demonstration dataset loaded.");
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const all = list.data?.reports ?? [];
   const rows = all.filter((r) => tab === "pending" ? r.effective_status === "pending" : tab === "active" ? r.effective_status === "verified" : true);
   const counts = { pending: all.filter((r) => r.effective_status === "pending").length, active: all.filter((r) => r.effective_status === "verified").length, history: all.length };
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between border-b border-charcoal/15">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-charcoal/15 pb-2">
         <div className="flex">
           {([["pending", "Review queue"], ["active", "Verified & live"], ["history", "All records"]] as [Tab, string][]).map(([k, l]) => (
             <button key={k} onClick={() => setTab(k)} className={`-mb-px border-b-2 px-4 py-2 text-[13px] ${tab === k ? "border-terracotta font-medium text-forest" : "border-transparent text-stone"}`}>{l} <span className="num text-xs">({counts[k]})</span></button>
           ))}
         </div>
-        <button className="btn btn-sm mb-1" onClick={onLogout}>Sign out</button>
+        <div className="flex items-center gap-2">
+          <button className="btn btn-sm btn-danger text-xs" disabled={busy != null} onClick={clearAll}>Clear all reports</button>
+          <button className="btn btn-sm text-xs" disabled={busy != null} onClick={seedDemo}>Load demo samples</button>
+          <button className="btn btn-sm text-xs" onClick={onLogout}>Sign out</button>
+        </div>
       </div>
+      {actionMsg && <div className="mb-3 rounded border border-forest/30 bg-forest/10 p-2.5 text-xs text-forest">{actionMsg}</div>}
       {err && <div className="mb-3"><ErrorState message={err} /></div>}
       {list.loading && !list.data && <Loading />}
       {list.error && <ErrorState message={list.error} onRetry={list.reload} />}

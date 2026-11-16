@@ -2,6 +2,7 @@
 import os, tempfile
 os.environ["DATA_DIR"] = tempfile.mkdtemp()
 os.environ["FRONTEND_DIST"] = "/nonexistent"
+os.environ["SEED_DEMO_REPORTS"] = "true"
 
 import pytest
 from fastapi.testclient import TestClient
@@ -111,3 +112,32 @@ def test_admin_authorisation_and_workflow(c):
 def test_analytics(c):
     d = c.get("/api/analytics").json()
     assert d["totals"]["total"] >= 14 and len(d["daily"]) == 14 and d["hotspots"]
+
+
+def test_clear_add_and_resolve_flow(c):
+    tok = c.post("/api/auth/login", json={"email": "admin@floodguard.local", "password": "floodguard-demo"}).json()["token"]
+    h = {"Authorization": f"Bearer {tok}"}
+    
+    # 1. Clear all reports
+    res = c.post("/api/admin/reports/clear-all", headers=h)
+    assert res.status_code == 200
+    assert c.get("/api/reports").json()["reports"] == []
+    assert c.get("/api/analytics").json()["totals"]["active"] == 0
+    
+    # 2. Add citizen report
+    rep = c.post("/api/reports", data={"category": "Flooded underpass", "severity": "critical", "lat": 12.9716, "lng": 77.5946, "description": "Demonstration flood", "observed_minutes_ago": 5}).json()
+    assert rep["status"] == "pending"
+    reps = c.get("/api/reports").json()["reports"]
+    assert len(reps) == 1 and reps[0]["id"] == rep["id"]
+    assert c.get("/api/analytics").json()["totals"]["active"] == 1
+    
+    # 3. Resolve report in admin
+    up = c.patch(f"/api/admin/reports/{rep['id']}", json={"status": "resolved"}, headers=h)
+    assert up.status_code == 200 and up.json()["effective_status"] == "resolved"
+    
+    # 4. Verify it no longer appears in active reports or overview active count
+    reps_after = c.get("/api/reports").json()["reports"]
+    assert len(reps_after) == 0
+    an_after = c.get("/api/analytics").json()
+    assert an_after["totals"]["active"] == 0
+    assert an_after["totals"]["resolved"] == 1

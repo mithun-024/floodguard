@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Circle, MapContainer, Tooltip } from "react-leaflet";
 import { Link, useSearchParams } from "react-router-dom";
 import { Basemap, Base, ClickHandler, FlyTo, HistoryLayer, IncidentMarkers, UserMarker, ZoneLayer } from "../components/MapParts";
 import { IncidentPanel, RiskPanel } from "../components/Panels";
 import { ErrorState } from "../components/ui";
-import { api, useAsync } from "../lib/api";
+import { api, notifyReportsChanged, onReportsChanged, useAsync } from "../lib/api";
 import type { Report, RiskResult, Severity } from "../lib/types";
 import { CENTER, SEVERITIES, SEV_COLOR, cap, getPosition, when } from "../lib/util";
 
@@ -27,15 +27,91 @@ export default function LiveMap() {
   const [geoErr, setGeoErr] = useState<string | null>(null);
   const rain = useAsync(() => (layers.rain ? api.rainGrid() : Promise.resolve(null)), [layers.rain]);
 
+  // Quick report on map state
+  const [quickReportPoint, setQuickReportPoint] = useState<{ lat: number; lng: number } | null>(null);
+  const [isPlacingReport, setIsPlacingReport] = useState(false);
+  const [quickCat, setQuickCat] = useState("Waterlogged road");
+  const [quickSev, setQuickSev] = useState<Severity>("critical");
+  const [quickLabel, setQuickLabel] = useState("");
+  const [quickDesc, setQuickDesc] = useState("");
+  const [quickSubmitting, setQuickSubmitting] = useState(false);
+  const [quickErr, setQuickErr] = useState<string | null>(null);
+
+  // Synchronize reports and zones when admin or user updates incidents
+  useEffect(() => {
+    return onReportsChanged(() => {
+      reports.reload();
+      zones.reload();
+    });
+  }, [reports, zones]);
+
+  // Background refresh every 8 seconds
+  useEffect(() => {
+    const id = setInterval(() => {
+      reports.reload();
+    }, 8000);
+    return () => clearInterval(id);
+  }, [reports]);
+
+  // If selected report is resolved or removed by admin, clear or update selection immediately
+  useEffect(() => {
+    if (sel && reports.data) {
+      const match = reports.data.reports.find((x) => x.id === sel.id);
+      if (!match) {
+        setSel(null);
+      } else {
+        setSel(match);
+      }
+    }
+  }, [reports.data, sel]);
+
   const assess = (lat: number, lng: number) => {
+    if (isPlacingReport) {
+      setIsPlacingReport(false);
+      setQuickReportPoint({ lat, lng });
+      setSel(null);
+      setPoint({ lat, lng });
+      return;
+    }
     setSel(null); setPoint({ lat, lng }); setRisk({ data: null, loading: true, error: null });
     api.risk(lat, lng).then((d) => setRisk({ data: d, loading: false, error: null }), (e) => setRisk({ data: null, loading: false, error: e.message }));
   };
+
   useEffect(() => { if (sp.get("assess") && sp.get("lat")) assess(Number(sp.get("lat")), Number(sp.get("lng"))); }, []); // eslint-disable-line
   useEffect(() => {
     const f = sp.get("focus");
     if (f && reports.data) { const r = reports.data.reports.find((x) => x.id === f); if (r) { setSel(r); setFly([r.lat, r.lng]); } }
   }, [reports.data]); // eslint-disable-line
+
+  const submitQuickReport = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!quickReportPoint) return;
+    setQuickSubmitting(true);
+    setQuickErr(null);
+    const fd = new FormData();
+    fd.append("category", quickCat);
+    fd.append("severity", quickSev);
+    fd.append("lat", String(quickReportPoint.lat));
+    fd.append("lng", String(quickReportPoint.lng));
+    fd.append("location_label", quickLabel.trim() || "Reported spot");
+    fd.append("description", quickDesc.trim() || "Observed flooding on road");
+    fd.append("observed_minutes_ago", "0");
+    try {
+      const created = await api.submit(fd);
+      notifyReportsChanged();
+      reports.reload();
+      zones.reload();
+      setSel(created);
+      setFly([created.lat, created.lng]);
+      setQuickReportPoint(null);
+      setQuickLabel("");
+      setQuickDesc("");
+    } catch (err) {
+      setQuickErr((err as Error).message);
+    } finally {
+      setQuickSubmitting(false);
+    }
+  };
 
   const visible = useMemo(() => (reports.data?.reports ?? []).filter((r) => sevOn[r.severity] && (layers.demo || !r.is_demo)), [reports.data, sevOn, layers.demo]);
   const locate = async () => {
@@ -135,15 +211,99 @@ export default function LiveMap() {
       {side && (
         <div className="absolute inset-x-0 bottom-0 z-[600] max-h-[60%] md:inset-x-auto md:bottom-auto md:right-3 md:top-3 md:max-h-[calc(100%-1.5rem)] md:w-[360px]">
           {sel ? <IncidentPanel r={sel} onClose={() => setSel(null)} onAssess={() => assess(sel.lat, sel.lng)} />
-            : <RiskPanel point={point!} risk={risk.data} loading={risk.loading} error={risk.error} onClose={() => setPoint(null)} />}
+            : <RiskPanel point={point!} risk={risk.data} loading={risk.loading} error={risk.error} onClose={() => setPoint(null)} onReportHere={(pt) => setQuickReportPoint(pt)} />}
         </div>
       )}
       {!side && (
         <div className="absolute bottom-6 right-3 z-[400] hidden border border-charcoal/20 bg-ivory/95 px-3 py-2 text-xs md:block">
-          Click an incident for details, or anywhere for a risk assessment. <Link to="/report">Report a flood</Link>
+          Click an incident for details, or anywhere for a risk assessment. <button className="underline font-medium text-forest ml-1" onClick={() => setIsPlacingReport(true)}>+ Report flood here</button>
         </div>
       )}
       {reports.error && <div className="absolute left-1/2 top-3 z-[700] w-[min(480px,90%)] -translate-x-1/2"><ErrorState message={reports.error} onRetry={reports.reload} /></div>}
+
+      {/* Placing pin banner */}
+      {isPlacingReport && (
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[700] bg-forest text-ivory px-4 py-2.5 rounded shadow-lg text-xs flex items-center gap-3 border border-ivory/30">
+          <span>📍 <strong>Tap anywhere on the map</strong> to place a flood report pin.</span>
+          <button onClick={() => setIsPlacingReport(false)} className="underline text-sage hover:text-ivory">Cancel</button>
+        </div>
+      )}
+
+      {/* Quick report modal */}
+      {quickReportPoint && (
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-charcoal/50 p-4 backdrop-blur-sm">
+          <div className="panel w-full max-w-md p-6 shadow-2xl">
+            <div className="flex items-start justify-between border-b border-charcoal/15 pb-3">
+              <div>
+                <div className="label">Live Map Citizen Report</div>
+                <h3 className="text-lg font-serif">Report flood at this spot</h3>
+                <div className="num text-xs text-stone">{quickReportPoint.lat.toFixed(5)}, {quickReportPoint.lng.toFixed(5)}</div>
+              </div>
+              <button onClick={() => setQuickReportPoint(null)} className="text-xl leading-none text-stone hover:text-charcoal">×</button>
+            </div>
+            {quickErr && <div className="mt-3"><ErrorState message={quickErr} /></div>}
+            <form onSubmit={submitQuickReport} className="mt-4 space-y-4 text-xs">
+              <div>
+                <label className="label block mb-1">Severity</label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {SEVERITIES.map((s) => (
+                    <button
+                      type="button"
+                      key={s}
+                      onClick={() => setQuickSev(s)}
+                      className={`flex items-center gap-2 border p-2 text-left transition-colors ${quickSev === s ? "border-charcoal bg-white font-medium shadow-sm" : "border-charcoal/20 opacity-70"}`}
+                    >
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SEV_COLOR[s] }} />
+                      <span>{cap(s)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="label block mb-1">Category</label>
+                <select className="input text-xs" value={quickCat} onChange={(e) => setQuickCat(e.target.value)}>
+                  {["Waterlogged road", "Flooded underpass", "Overflowing drain", "Lake or canal overflow", "Water entering buildings", "Other"].map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="label block mb-1">Location name / Landmark</label>
+                <input
+                  className="input text-xs"
+                  placeholder="e.g. Silk Board junction, service road"
+                  value={quickLabel}
+                  onChange={(e) => setQuickLabel(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="label block mb-1">Notes / Description (optional)</label>
+                <textarea
+                  rows={2}
+                  className="input text-xs"
+                  placeholder="Water depth, impassable vehicles, flow..."
+                  value={quickDesc}
+                  onChange={(e) => setQuickDesc(e.target.value)}
+                />
+              </div>
+              <div className="flex items-center justify-between pt-2">
+                <Link
+                  to={`/report?lat=${quickReportPoint.lat.toFixed(5)}&lng=${quickReportPoint.lng.toFixed(5)}&label=${encodeURIComponent(quickLabel)}&severity=${quickSev}`}
+                  className="text-stone underline"
+                >
+                  Full form with photo →
+                </Link>
+                <div className="flex gap-2">
+                  <button type="button" className="btn btn-sm" onClick={() => setQuickReportPoint(null)}>Cancel</button>
+                  <button type="submit" disabled={quickSubmitting} className="btn btn-sm btn-primary">
+                    {quickSubmitting ? "Adding…" : "Add to map"}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

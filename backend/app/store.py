@@ -64,7 +64,7 @@ class LocalStore:
             c.execute("""CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, category TEXT, severity TEXT,
                 description TEXT, lat REAL, lng REAL, location_label TEXT, photo_url TEXT, status TEXT,
                 is_demo INTEGER, reported_at TEXT, expires_at TEXT, reviewed_at TEXT)""")
-            if c.execute("SELECT COUNT(*) FROM reports").fetchone()[0] == 0:
+            if settings.seed_demo and c.execute("SELECT COUNT(*) FROM reports").fetchone()[0] == 0:
                 for r in demo_rows():
                     c.execute(f"INSERT INTO reports VALUES ({','.join('?' * len(REPORT_COLS))})",
                               [int(r[k]) if k == "is_demo" else r[k] for k in REPORT_COLS])
@@ -97,6 +97,16 @@ class LocalStore:
             if cur.rowcount == 0:
                 return None
             return self._row(c.execute("SELECT * FROM reports WHERE id=?", (rid,)).fetchone())
+
+    async def clear_reports(self):
+        with self._c() as c:
+            c.execute("DELETE FROM reports")
+
+    async def seed_demo_reports(self):
+        with self._c() as c:
+            for r in demo_rows():
+                c.execute(f"INSERT OR REPLACE INTO reports VALUES ({','.join('?' * len(REPORT_COLS))})",
+                          [int(r[k]) if k == "is_demo" else r[k] for k in REPORT_COLS])
 
     async def list_historical(self):
         return historical_rows()
@@ -134,6 +144,13 @@ class SupabaseStore:
                               headers={"Prefer": "return=representation"})
         rows = res.json()
         return rows[0] if rows else None
+
+    async def clear_reports(self):
+        await self._req("DELETE", f"{self.rest}/reports?id=neq.00000000-0000-0000-0000-000000000000")
+
+    async def seed_demo_reports(self):
+        for r in demo_rows():
+            await self.create_report(r)
 
     async def list_historical(self):
         return (await self._req("GET", f"{self.rest}/historical_floods?select=*&order=id")).json()

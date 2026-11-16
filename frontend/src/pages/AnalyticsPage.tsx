@@ -1,10 +1,18 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ErrorState, Loading, PageHeader, SevChip, Stat } from "../components/ui";
-import { api, useAsync } from "../lib/api";
+import { api, onReportsChanged, useAsync } from "../lib/api";
 import { SEVERITIES, SEV_COLOR, cap, when } from "../lib/util";
 
 export default function AnalyticsPage() {
   const a = useAsync(api.analytics, []);
+
+  useEffect(() => {
+    return onReportsChanged(() => {
+      a.reload();
+    });
+  }, [a]);
+
   if (a.loading) return <Loading />;
   if (a.error || !a.data) return <ErrorState message={a.error ?? "No data"} onRetry={a.reload} />;
   const d = a.data, t = d.totals;
