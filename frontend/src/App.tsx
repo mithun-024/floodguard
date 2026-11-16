@@ -20,11 +20,11 @@ export default function App() {
   const loc = useLocation();
   const full = loc.pathname === "/map" || loc.pathname === "/route";
   const nav = (
-    <nav aria-label="Primary" className="mt-8 flex-1">
+    <nav aria-label="Primary" className="mt-8 flex-1 space-y-0.5">
       {NAV.map(([to, label], i) => (
         <NavLink key={to} to={to} end={to === "/"} onClick={() => setOpen(false)}
-          className={({ isActive }) => `flex items-baseline gap-3 border-l-2 py-2.5 pl-4 pr-3 no-underline ${isActive ? "border-terracotta bg-white/5 text-ivory" : "border-transparent text-ivory/70 hover:text-ivory"}`}>
-          <span className="num text-[11px] text-sage">{String(i + 1).padStart(2, "0")}</span>
+          className={({ isActive }) => `flex items-baseline gap-3 border-l-2 py-2.5 pl-4 pr-3 no-underline transition-all duration-200 rounded-r ${isActive ? "border-terracotta bg-white/10 text-ivory font-medium translate-x-1 shadow-sm" : "border-transparent text-ivory/70 hover:text-ivory hover:bg-white/5"}`}>
+          <span className="num text-[11px] text-sage font-medium">{String(i + 1).padStart(2, "0")}</span>
           <span className="text-[14px]">{label}</span>
         </NavLink>
       ))}
@@ -44,16 +44,18 @@ export default function App() {
       </header>
       {open && <div className="bg-forest px-4 pb-4 text-ivory md:hidden">{nav}</div>}
       <main className={`min-h-0 flex-1 ${full ? "overflow-hidden" : "overflow-y-auto"}`}>
-        <Routes>
-          <Route path="/" element={<Page><Overview /></Page>} />
-          <Route path="/map" element={<LiveMap />} />
-          <Route path="/report" element={<Page><ReportPage /></Page>} />
-          <Route path="/route" element={<RoutePlanner />} />
-          <Route path="/weather" element={<Page><WeatherPage /></Page>} />
-          <Route path="/analytics" element={<Page><AnalyticsPage /></Page>} />
-          <Route path="/admin" element={<Page><Admin /></Page>} />
-          <Route path="*" element={<Page><h1>Page not found</h1></Page>} />
-        </Routes>
+        <div key={loc.pathname} className="panel-transition h-full">
+          <Routes>
+            <Route path="/" element={<Page><Overview /></Page>} />
+            <Route path="/map" element={<LiveMap />} />
+            <Route path="/report" element={<Page><ReportPage /></Page>} />
+            <Route path="/route" element={<RoutePlanner />} />
+            <Route path="/weather" element={<Page><WeatherPage /></Page>} />
+            <Route path="/analytics" element={<Page><AnalyticsPage /></Page>} />
+            <Route path="/admin" element={<Page><Admin /></Page>} />
+            <Route path="*" element={<Page><h1>Page not found</h1></Page>} />
+          </Routes>
+        </div>
       </main>
     </div>
   );

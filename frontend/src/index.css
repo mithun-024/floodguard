@@ -4,13 +4,32 @@
 @tailwind utilities;
 
 @layer base {
-  html, body, #root { height: 100%; }
+  html, body, #root {
+    height: 100%;
+    scroll-behavior: smooth;
+  }
   body { @apply bg-ivory font-sans text-charcoal antialiased; font-size: 14px; line-height: 1.5; }
   h1, h2, h3 { @apply font-serif font-medium text-forest; letter-spacing: -0.01em; }
   h1 { font-size: 2rem; line-height: 1.15; }
   h2 { font-size: 1.25rem; }
   a { @apply underline decoration-stone/50 underline-offset-2; }
   a:hover { @apply decoration-terracotta; }
+}
+
+/* Smooth Panel Transition Animation */
+.panel-transition {
+  animation: panelFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes panelFadeIn {
+  from {
+    opacity: 0.2;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @layer components {
