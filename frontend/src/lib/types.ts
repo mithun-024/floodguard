@@ -13,6 +13,15 @@ export interface Factor {
 }
 export interface RiskResult { lat: number; lng: number; score: number; level: Severity; explanation: string; factors: Factor[]; disclaimer: string; assessed_at: string }
 export interface RainPoint { lat: number; lng: number; precipitation: number; time: string }
+export interface SimulatedFlood {
+  id: string;
+  lat: number;
+  lng: number;
+  severity: Severity;
+  label: string;
+  category?: string;
+  radius_m?: number;
+}
 export interface RouteIncident { id: string; category: string; severity: Severity; status: string; label: string | null; lat: number; lng: number; distance_m: number; relation: string; is_demo: boolean }
 export interface RouteOption { id: "shortest" | "safer"; distance_km: number; duration_min: number; exposure: number; exposure_level: string; incidents: RouteIncident[]; geometry: [number, number][] }
 export interface RouteResult { shortest: RouteOption; safer: RouteOption | null; reasons: string[]; incidents_considered: number; computed_at: string }

@@ -165,15 +165,41 @@ class Pt(BaseModel):
     lng: float
 
 
+class SimFlood(BaseModel):
+    lat: float
+    lng: float
+    severity: str = "critical"
+    category: str = "Waterlogged road"
+    label: str | None = "Simulated flood zone"
+
+
 class RouteReq(BaseModel):
     origin: Pt
     destination: Pt
+    simulated_floods: list[SimFlood] = []
 
 
 @app.post("/api/route")
 async def route(body: RouteReq):
     try:
-        out = await routing.plan((body.origin.lat, body.origin.lng), (body.destination.lat, body.destination.lng), await store.list_reports())
+        active_reports = list(await store.list_reports())
+        if body.simulated_floods:
+            for i, sf in enumerate(body.simulated_floods):
+                active_reports.append({
+                    "id": f"sim-{i}-{int(time.time())}",
+                    "lat": sf.lat,
+                    "lng": sf.lng,
+                    "severity": sf.severity if sf.severity in SEVERITIES else "critical",
+                    "category": sf.category or "Waterlogged road",
+                    "description": "Simulated flood scenario for routing demonstration",
+                    "location_label": sf.label or f"Simulated flood #{i+1}",
+                    "status": "verified",
+                    "is_demo": True,
+                    "reported_at": now().isoformat(),
+                    "expires_at": (now() + timedelta(hours=12)).isoformat(),
+                    "reviewed_at": now().isoformat(),
+                })
+        out = await routing.plan((body.origin.lat, body.origin.lng), (body.destination.lat, body.destination.lng), active_reports)
     except ValueError as e:
         raise HTTPException(422, str(e))
     except Exception as e:

@@ -32,3 +32,178 @@
 .leaflet-tooltip { border-radius: 0; border: 1px solid rgba(32,39,34,.25); background: #F5F2E9; color: #202722; box-shadow: none; font-size: 12px; }
 .hist-diamond { width: 11px; height: 11px; background: #F5F2E9; border: 1.5px solid #202722; transform: rotate(45deg); }
 .route-casing { stroke-linecap: round; }
+
+/* Animated Flood Zones & Water Wave Ripples */
+.flood-zone-circle {
+  animation: floodDash 10s linear infinite, floodPulse 3.5s ease-in-out infinite;
+}
+
+.flood-zone-ripple {
+  animation: floodRipple 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes floodDash {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 50; }
+}
+
+@keyframes floodPulse {
+  0%, 100% {
+    fill-opacity: 0.22;
+    stroke-opacity: 0.7;
+    stroke-width: 1.8px;
+  }
+  50% {
+    fill-opacity: 0.44;
+    stroke-opacity: 1;
+    stroke-width: 2.8px;
+  }
+}
+
+@keyframes floodRipple {
+  0% {
+    stroke-opacity: 0.8;
+    stroke-width: 1.5px;
+    fill-opacity: 0.16;
+  }
+  50% {
+    stroke-opacity: 0.25;
+    stroke-width: 3.2px;
+    fill-opacity: 0.04;
+  }
+  100% {
+    stroke-opacity: 0.8;
+    stroke-width: 1.5px;
+    fill-opacity: 0.16;
+  }
+}
+
+/* Rain cell subtle animation */
+.rain-pulse-cell {
+  animation: rainPulse 4s ease-in-out infinite;
+}
+@keyframes rainPulse {
+  0%, 100% { fill-opacity: 0.15; }
+  50% { fill-opacity: 0.35; }
+}
+
+/* Water Sonar Ripple Beacon (center of flood zones) */
+.leaflet-div-icon.flood-pulse-marker-wrap,
+.leaflet-div-icon.incident-pulse-marker-wrap {
+  background: transparent !important;
+  border: none !important;
+}
+
+.flood-pulse-beacon {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.flood-pulse-beacon .ping-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: var(--beacon-color, #B83826);
+  box-shadow: 0 0 6px var(--beacon-color, #B83826);
+  z-index: 2;
+}
+
+.flood-pulse-beacon .ping-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1.8px solid var(--beacon-color, #B83826);
+  opacity: 0;
+  animation: pingSonar 2.6s cubic-bezier(0.1, 0.2, 0.7, 1) infinite;
+}
+
+.flood-pulse-beacon .ping-ring.ring-2 {
+  animation-delay: 1.3s;
+}
+
+@keyframes pingSonar {
+  0% {
+    transform: scale(0.2);
+    opacity: 0.95;
+  }
+  65% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+/* Incident Marker Halo Pulse */
+.incident-pulse-beacon {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.incident-pulse-beacon .incident-ping-ring {
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  border: 2px solid var(--beacon-color, #B83826);
+  animation: incidentPing 2.2s cubic-bezier(0.1, 0.2, 0.7, 1) infinite;
+}
+
+@keyframes incidentPing {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  75%, 100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+/* Simulated Flood Zone & Badge on Map */
+.leaflet-div-icon.sim-flood-marker-wrap {
+  background: transparent !important;
+  border: none !important;
+}
+
+.sim-flood-badge-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: #B83826;
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  box-shadow: 0 2px 8px rgba(184, 56, 38, 0.5);
+  border: 1.5px solid #FFFFFF;
+  white-space: nowrap;
+  animation: simBadgePulse 2s infinite ease-in-out;
+  cursor: pointer;
+}
+
+@keyframes simBadgePulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(184, 56, 38, 0.7);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 7px rgba(184, 56, 38, 0);
+  }
+}

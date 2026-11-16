@@ -30,7 +30,8 @@ export const api = {
   risk: (lat: number, lon: number) => req<RiskResult>(`/api/risk?lat=${lat}&lon=${lon}`),
   weather: (lat?: number, lon?: number) => req<Weather>(lat != null && lon != null ? `/api/weather?lat=${lat}&lon=${lon}` : "/api/weather"),
   rainGrid: () => req<{ points: RainPoint[]; source: string; fetched_at: string; radius_m: number }>("/api/weather/grid"),
-  route: (o: { lat: number; lng: number }, d: { lat: number; lng: number }) => req<RouteResult>("/api/route", json("POST", { origin: o, destination: d })),
+  route: (o: { lat: number; lng: number }, d: { lat: number; lng: number }, simulatedFloods?: Array<{ lat: number; lng: number; severity: string; label?: string; category?: string }>) =>
+    req<RouteResult>("/api/route", json("POST", { origin: o, destination: d, simulated_floods: simulatedFloods || [] })),
   analytics: () => req<Analytics>("/api/analytics"),
   login: (email: string, password: string) => req<{ token: string }>("/api/auth/login", json("POST", { email, password })),
   adminReports: (t: string) => req<{ reports: Report[] }>("/api/admin/reports", auth(t)),

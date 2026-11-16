@@ -84,6 +84,16 @@ def test_route_finds_lower_exposure_alternative(c):
     assert any("guaranteed" in x for x in d["reasons"])
 
 
+def test_route_with_simulated_flood(c):
+    d = c.post("/api/route", json={
+        "origin": {"lat": 12.95, "lng": 77.55},
+        "destination": {"lat": 13.0, "lng": 77.62},
+        "simulated_floods": [{"lat": 12.9763, "lng": 77.5872, "severity": "critical", "label": "Simulated flooded road"}]
+    }).json()
+    assert d["shortest"]["incidents"]
+    assert any("Simulated" in i["category"] or "Simulated" in (i["label"] or "") for i in d["shortest"]["incidents"])
+
+
 def test_admin_authorisation_and_workflow(c):
     assert c.get("/api/admin/reports").status_code == 401
     assert c.patch("/api/admin/reports/x", json={"status": "verified"}).status_code == 401
