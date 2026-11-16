@@ -66,7 +66,7 @@ export default function ReportPage() {
           <div className="label mb-2">1 · Location</div>
           <div className="h-72 border border-charcoal/25">
             <MapContainer center={CENTER} zoom={12} className="h-full w-full">
-              <Basemap kind="plan" /><FlyTo to={fly} zoom={16} />
+              <Basemap kind="dark" /><FlyTo to={fly} zoom={16} />
               <ClickHandler onClick={(lat, lng) => setPos({ lat, lng })} />
               {pos && <CircleMarker center={[pos.lat, pos.lng]} radius={9} pathOptions={{ color: "#FFF", weight: 3, fillColor: SEV_COLOR[sev], fillOpacity: 1 }} />}
             </MapContainer>

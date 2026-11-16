@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { api, useAsync } from "./lib/api";
+import Dashboard7Panels from "./components/Dashboard7Panels";
 import Overview from "./pages/Overview";
 import LiveMap from "./pages/LiveMap";
 import ReportPage from "./pages/Report";
@@ -8,64 +9,134 @@ import RoutePlanner from "./pages/RoutePlanner";
 import WeatherPage from "./pages/WeatherPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import Admin from "./pages/Admin";
+import { Compass, Navigation, AlertTriangle, Shield, BarChart3, CloudRain } from "lucide-react";
 
-const NAV = [
-  ["/", "Overview"], ["/map", "Live Flood Map"], ["/report", "Report an Incident"], ["/route", "Safe Route Planner"],
-  ["/weather", "Weather Intelligence"], ["/analytics", "Analytics"], ["/admin", "Admin Panel"],
+const STANDALONE_NAV = [
+  ["/", "7-Panel Dashboard"],
+  ["/map", "Live Flood Map"],
+  ["/report", "Report an Incident"],
+  ["/route", "Safe Route Planner"],
+  ["/weather", "Weather Intelligence"],
+  ["/analytics", "Analytics"],
+  ["/admin", "Admin Panel"],
 ] as const;
 
 export default function App() {
+  const loc = useLocation();
   const [open, setOpen] = useState(false);
   const health = useAsync(api.health, []);
-  const loc = useLocation();
-  const full = loc.pathname === "/map" || loc.pathname === "/route";
-  const nav = (
-    <nav aria-label="Primary" className="mt-8 flex-1">
-      {NAV.map(([to, label], i) => (
-        <NavLink key={to} to={to} end={to === "/"} onClick={() => setOpen(false)}
-          className={({ isActive }) => `flex items-baseline gap-3 border-l-2 py-2.5 pl-4 pr-3 no-underline ${isActive ? "border-terracotta bg-white/5 text-ivory" : "border-transparent text-ivory/70 hover:text-ivory"}`}>
-          <span className="num text-[11px] text-sage">{String(i + 1).padStart(2, "0")}</span>
-          <span className="text-[14px]">{label}</span>
-        </NavLink>
-      ))}
-    </nav>
-  );
+
+  // Main page is the premium 7-panel scrolling dashboard
+  if (loc.pathname === "/") {
+    return <Dashboard7Panels />;
+  }
+
+  const isFullMap = loc.pathname === "/map" || loc.pathname === "/route";
+
   return (
-    <div className="flex h-full flex-col md:flex-row">
-      <aside className="hidden w-60 shrink-0 flex-col bg-forest p-5 text-ivory md:flex">
-        <Brand />{nav}
-        <div className="border-t border-ivory/15 pt-3 text-[11px] text-sage">
-          {health.data ? <>Storage: {health.data.storage === "supabase" ? "Supabase" : "local demo store"}<br />Incidents expire after {health.data.ttl_hours} h</> : health.error ? "Server unreachable" : "Connecting…"}
+    <div className="flex h-screen flex-col bg-darkBg text-textMain selection:bg-teal selection:text-darkBg">
+      {/* Top Header for Standalone Pages */}
+      <header className="border-b border-borders/80 bg-panel/90 backdrop-blur-md px-4 py-3 flex items-center justify-between shrink-0 z-50">
+        <div className="flex items-center gap-3">
+          <Link to="/" className="flex items-center gap-2 no-underline">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal opacity-75" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-teal shadow-glowTeal" />
+            </span>
+            <span className="font-mono text-sm font-bold tracking-wider text-textMain">
+              FLOODGUARD <span className="text-teal font-extrabold">// AI</span>
+            </span>
+          </Link>
+          <span className="hidden sm:inline-block font-mono text-[11px] text-textMuted border-l border-borders pl-3">
+            Standalone Console
+          </span>
         </div>
-      </aside>
-      <header className="flex items-center justify-between bg-forest px-4 py-3 text-ivory md:hidden">
-        <Brand compact />
-        <button onClick={() => setOpen(!open)} aria-expanded={open} className="border border-ivory/40 px-3 py-1 text-xs uppercase tracking-wider">{open ? "Close" : "Menu"}</button>
+
+        {/* Quick Nav Links */}
+        <nav className="hidden lg:flex items-center gap-1 font-mono text-xs">
+          {STANDALONE_NAV.map(([to, label]) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === "/"}
+              className={({ isActive }) =>
+                `px-2.5 py-1 rounded transition-colors ${
+                  isActive
+                    ? "bg-teal/15 text-teal border border-teal/40 font-medium"
+                    : "text-textMuted hover:text-textMain hover:bg-secondary/60"
+                }`
+              }
+            >
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <Link to="/" className="btn btn-sm btn-primary text-xs font-mono">
+            ← 7-Panel Dashboard
+          </Link>
+          <button
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            className="btn btn-sm border-borders bg-secondary lg:hidden font-mono text-xs"
+          >
+            {open ? "Close" : "Menu"}
+          </button>
+        </div>
       </header>
-      {open && <div className="bg-forest px-4 pb-4 text-ivory md:hidden">{nav}</div>}
-      <main className={`min-h-0 flex-1 ${full ? "overflow-hidden" : "overflow-y-auto"}`}>
+
+      {/* Mobile Menu Dropdown */}
+      {open && (
+        <div className="bg-panel border-b border-borders p-4 space-y-2 lg:hidden font-mono text-xs z-40">
+          {STANDALONE_NAV.map(([to, label]) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === "/"}
+              onClick={() => setOpen(false)}
+              className={({ isActive }) =>
+                `block px-3 py-2 rounded ${
+                  isActive ? "bg-teal/20 text-teal font-bold" : "text-textMuted hover:text-textMain"
+                }`
+              }
+            >
+              {label}
+            </NavLink>
+          ))}
+        </div>
+      )}
+
+      {/* Main Content Area for Standalone Route */}
+      <main className={`min-h-0 flex-1 ${isFullMap ? "overflow-hidden" : "overflow-y-auto"}`}>
         <Routes>
-          <Route path="/" element={<Page><Overview /></Page>} />
+          <Route path="/overview" element={<Page><Overview /></Page>} />
           <Route path="/map" element={<LiveMap />} />
           <Route path="/report" element={<Page><ReportPage /></Page>} />
           <Route path="/route" element={<RoutePlanner />} />
           <Route path="/weather" element={<Page><WeatherPage /></Page>} />
           <Route path="/analytics" element={<Page><AnalyticsPage /></Page>} />
           <Route path="/admin" element={<Page><Admin /></Page>} />
-          <Route path="*" element={<Page><h1>Page not found</h1></Page>} />
+          <Route
+            path="*"
+            element={
+              <Page>
+                <div className="text-center py-16">
+                  <h1 className="text-2xl font-bold font-mono text-risk-critical">404 // NOT FOUND</h1>
+                  <p className="mt-2 text-textMuted font-mono text-xs">The requested telemetry corridor does not exist.</p>
+                  <Link to="/" className="btn btn-primary mt-4 font-mono text-xs">
+                    Return to Mission Control
+                  </Link>
+                </div>
+              </Page>
+            }
+          />
         </Routes>
       </main>
     </div>
   );
 }
 
-const Page = ({ children }: { children: React.ReactNode }) => <div className="mx-auto max-w-6xl px-5 py-8 md:px-10 md:py-10">{children}</div>;
-
-function Brand({ compact }: { compact?: boolean }) {
-  return (
-    <div>
-      <div className="font-serif text-2xl leading-none text-ivory">FloodGuard <span className="italic text-sage">AI</span></div>
-      {!compact && <div className="mt-2 text-[11px] uppercase tracking-[0.16em] text-sage">Flood intelligence &amp; safer routes</div>}
-    </div>
-  );
-}
+const Page = ({ children }: { children: React.ReactNode }) => (
+  <div className="mx-auto max-w-6xl px-4 py-8 md:px-8 md:py-10">{children}</div>
+);

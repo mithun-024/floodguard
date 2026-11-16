@@ -128,7 +128,14 @@ async def weather(lat: float | None = None, lon: float | None = None):
     except Exception as e:
         raise upstream(e, "Open-Meteo")
     i, h, c = raw["_idx"], raw["hourly"], raw["current"]
-    hourly = [{"time": h["time"][k], "precipitation": h["precipitation"][k] or 0, "probability": h["precipitation_probability"][k]}
+    temps = h.get("temperature_2m") or [c.get("temperature_2m", 25.0)] * len(h["time"])
+    hums = h.get("relative_humidity_2m") or [c.get("relative_humidity_2m", 50.0)] * len(h["time"])
+    probs = h.get("precipitation_probability") or [0] * len(h["time"])
+    hourly = [{"time": h["time"][k],
+               "precipitation": round(h["precipitation"][k] or 0.0, 1),
+               "probability": probs[k] if k < len(probs) else 0,
+               "temperature": round(temps[k], 1) if k < len(temps) else 25.0,
+               "humidity": round(hums[k], 1) if k < len(hums) else 50.0}
               for k in range(max(0, i - 12), min(len(h["time"]), i + 37))]
     past24 = sum((x or 0) for x in h["precipitation"][max(0, i - 24):i + 1])
     nxt = [(x or 0) for x in h["precipitation"][i + 1:i + 25]]

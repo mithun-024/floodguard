@@ -1,7 +1,7 @@
 import type { Severity } from "./types";
 
 export const SEVERITIES: Severity[] = ["low", "moderate", "high", "critical"];
-export const SEV_COLOR: Record<Severity, string> = { low: "#7C9A6B", moderate: "#D2A53C", high: "#C85C45", critical: "#8E2A2A" };
+export const SEV_COLOR: Record<Severity, string> = { low: "#9CEB70", moderate: "#FFD166", high: "#FF9F43", critical: "#FF5B65" };
 export const CENTER: [number, number] = [12.9716, 77.5946];
 export const CITY = "Bengaluru";
 

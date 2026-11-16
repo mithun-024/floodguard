@@ -8,7 +8,7 @@ import type { RouteOption, RouteResult, Severity, SimulatedFlood } from "../lib/
 import { CENTER, SEVERITIES, SEV_COLOR, cap, getPosition, when } from "../lib/util";
 
 type P = { lat: number; lng: number; name: string };
-const C_SHORT = "#C85C45", C_SAFE = "#193D2D";
+const C_SHORT = "#FF5B65", C_SAFE = "#00E5BE";
 
 interface Scenario {
   name: string;
@@ -381,7 +381,7 @@ export default function RoutePlanner() {
       </section>
       <div className="relative min-h-[300px] flex-1" style={{ cursor: picking ? "crosshair" : undefined }}>
         <MapContainer center={CENTER} zoom={12} className="h-full w-full">
-          <Basemap kind="plan" /><FlyTo to={fly} />
+          <Basemap kind="dark" /><FlyTo to={fly} />
           <ClickHandler onClick={onMap} />
           {res && <Fit points={res.shortest.geometry.map(([lo, la]) => [la, lo] as [number, number])} />}
           {res && <>

@@ -17,7 +17,7 @@ export default function LiveMap() {
   const hist = useAsync(api.historical, []);
   const [layers, setLayers] = useState({ incidents: true, zones: true, history: true, rain: false, demo: true });
   const [sevOn, setSevOn] = useState<Record<Severity, boolean>>({ low: true, moderate: true, high: true, critical: true });
-  const [base, setBase] = useState<Base>("osm");
+  const [base, setBase] = useState<Base>("dark");
   const [open, setOpen] = useState(typeof window !== "undefined" && window.innerWidth >= 768);
   const [sel, setSel] = useState<Report | null>(null);
   const [point, setPoint] = useState<{ lat: number; lng: number } | null>(null);
@@ -85,21 +85,21 @@ export default function LiveMap() {
           </div>
           <div className="rule my-3" />
           <div className="label mb-2">Basemap</div>
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5 font-mono">
             {([
+              ["dark", "Dark Matter"],
               ["osm", "Street (OSM)"],
-              ["hot", "Humanitarian"],
               ["topo", "Terrain (Esri)"],
               ["satellite", "Satellite"],
             ] as const).map(([b, label]) => {
-              const active = base === b || (base === "plan" && b === "osm") || (base === "terrain" && b === "topo");
+              const active = base === b;
               return (
                 <button
                   key={b}
                   onClick={() => setBase(b)}
                   aria-pressed={active}
-                  className={`border border-forest px-2 py-1.5 text-xs text-center transition-colors ${
-                    active ? "bg-forest text-ivory font-medium" : "bg-white text-forest hover:bg-forest/10"
+                  className={`border px-2 py-1.5 text-xs text-center transition-colors rounded ${
+                    active ? "border-teal/50 bg-teal/15 text-teal font-medium" : "border-borders bg-secondary/60 text-textMuted hover:border-borders/80 hover:text-textMain"
                   }`}
                 >
                   {label}

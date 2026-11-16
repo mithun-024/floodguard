@@ -4,9 +4,20 @@ import { Circle, CircleMarker, Marker, TileLayer, Tooltip, useMap, useMapEvents 
 import type { Report, Site, Zone } from "../lib/types";
 import { SEV_COLOR, ago, cap } from "../lib/util";
 
-export type Base = "osm" | "hot" | "topo" | "satellite" | "plan" | "terrain";
+export type Base = "dark" | "osm" | "hot" | "topo" | "satellite" | "plan" | "terrain";
 
-export function Basemap({ kind }: { kind: Base }) {
+export function Basemap({ kind = "dark" }: { kind?: Base }) {
+  if (kind === "dark") {
+    return (
+      <TileLayer
+        key="dark"
+        subdomains="abcd"
+        maxZoom={20}
+        url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
+      />
+    );
+  }
   if (kind === "hot") {
     return (
       <TileLayer
@@ -38,11 +49,10 @@ export function Basemap({ kind }: { kind: Base }) {
       />
     );
   }
-  // Default: OpenStreetMap standard ("osm" or "plan")
+  // Standard OSM
   return (
     <TileLayer
       key="osm"
-      className="tiles-plan"
       subdomains="abc"
       maxZoom={19}
       url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -192,9 +202,9 @@ export function UserMarker({ pos }: { pos: { lat: number; lng: number; accuracy?
   if (!pos) return null;
   return (
     <>
-      {pos.accuracy ? <Circle center={[pos.lat, pos.lng]} radius={Math.min(pos.accuracy, 1500)} pathOptions={{ color: "#193D2D", weight: 1, fillOpacity: 0.08 }} /> : null}
-      <CircleMarker center={[pos.lat, pos.lng]} radius={7} pathOptions={{ color: "#FFFFFF", weight: 3, fillColor: "#193D2D", fillOpacity: 1 }}>
-        <Tooltip>Your location</Tooltip>
+      {pos.accuracy ? <Circle center={[pos.lat, pos.lng]} radius={Math.min(pos.accuracy, 1500)} pathOptions={{ color: "#00E5BE", weight: 1, fillColor: "#00E5BE", fillOpacity: 0.08 }} /> : null}
+      <CircleMarker center={[pos.lat, pos.lng]} radius={7} pathOptions={{ color: "#FFFFFF", weight: 2.5, fillColor: "#00E5BE", fillOpacity: 1 }}>
+        <Tooltip direction="top" offset={[0, -8]}>Active Telemetry Location</Tooltip>
       </CircleMarker>
     </>
   );

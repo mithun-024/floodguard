@@ -4,13 +4,46 @@ export default {
   theme: {
     extend: {
       colors: {
-        forest: "#193D2D", charcoal: "#202722", ivory: "#F5F2E9", sage: "#A8B59B", terracotta: "#C85C45", stone: "#85857B",
-        sev: { low: "#7C9A6B", moderate: "#D2A53C", high: "#C85C45", critical: "#8E2A2A" },
+        darkBg: "#0B0D0F",
+        panel: "#121619",
+        secondary: "#181D21",
+        borders: "#252D32",
+        teal: {
+          DEFAULT: "#00E5BE",
+          glow: "rgba(0, 229, 190, 0.2)",
+          dark: "#00856E",
+        },
+        cyan: {
+          DEFAULT: "#00B8D9",
+          glow: "rgba(0, 184, 217, 0.2)",
+        },
+        risk: {
+          safe: "#9CEB70",
+          low: "#9CEB70",
+          moderate: "#FFD166",
+          high: "#FF9F43",
+          critical: "#FF5B65",
+        },
+        textMain: "#F4F7F8",
+        textMuted: "#8B979F",
+        // legacy palette fallback
+        forest: "#121619",
+        charcoal: "#0B0D0F",
+        ivory: "#F4F7F8",
+        sage: "#00E5BE",
+        terracotta: "#FF5B65",
+        stone: "#8B979F",
+        sev: { low: "#9CEB70", moderate: "#FFD166", high: "#FF9F43", critical: "#FF5B65" },
       },
       fontFamily: {
-        serif: ['"Newsreader"', "Georgia", "serif"],
-        sans: ['"IBM Plex Sans"', "system-ui", "sans-serif"],
-        mono: ['"IBM Plex Mono"', "ui-monospace", "monospace"],
+        sans: ['"Inter"', '"IBM Plex Sans"', "system-ui", "sans-serif"],
+        mono: ['"JetBrains Mono"', '"IBM Plex Mono"', "ui-monospace", "monospace"],
+      },
+      boxShadow: {
+        glowTeal: "0 0 16px rgba(0, 229, 190, 0.25)",
+        glowCyan: "0 0 16px rgba(0, 184, 217, 0.25)",
+        glowRed: "0 0 16px rgba(255, 91, 101, 0.25)",
+        panel: "0 4px 20px rgba(0, 0, 0, 0.45)",
       },
     },
   },

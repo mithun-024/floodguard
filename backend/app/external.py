@@ -42,7 +42,7 @@ async def _get(url, params, ttl, key):
 async def fetch_weather(lat: float, lon: float) -> dict:
     p = {"latitude": round(lat, 3), "longitude": round(lon, 3), "timezone": "auto", "past_days": 1, "forecast_days": 3,
          "current": "temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
-         "hourly": "precipitation,precipitation_probability",
+         "hourly": "precipitation,precipitation_probability,temperature_2m,relative_humidity_2m",
          "daily": "precipitation_sum,precipitation_probability_max,weather_code,temperature_2m_max,temperature_2m_min"}
     return await _get("https://api.open-meteo.com/v1/forecast", p, 600, f"w:{p['latitude']}:{p['longitude']}")
 

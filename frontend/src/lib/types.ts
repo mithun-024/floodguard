@@ -28,7 +28,7 @@ export interface RouteResult { shortest: RouteOption; safer: RouteOption | null;
 export interface Weather {
   location: { lat: number; lng: number }; source: string; observation_time: string; fetched_at: string; timezone: string;
   current: { temperature: number; humidity: number; wind: number; precipitation: number; intensity: string; condition: string };
-  hourly: { time: string; precipitation: number; probability: number | null }[]; now_index: number;
+  hourly: { time: string; precipitation: number; probability: number | null; temperature?: number; humidity?: number }[]; now_index: number;
   daily: { date: string; precipitation_sum: number; probability: number | null; tmax: number; tmin: number; condition: string }[];
   stats: { past24h_mm: number; next24h_mm: number; peak_next24h_mm_h: number; peak_time: string | null; trend: string };
 }
