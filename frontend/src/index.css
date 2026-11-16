@@ -49,28 +49,88 @@
 
 @layer components {
   .label {
-    @apply font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-textMuted;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: #8B979F;
   }
   .rule {
-    @apply border-t border-borders;
+    border-top: 1px solid #252D32;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 border border-borders bg-panel px-3.5 py-2 text-[13px] font-medium text-textMain no-underline transition-all duration-150 hover:border-teal/50 hover:bg-secondary hover:text-white disabled:cursor-not-allowed disabled:opacity-40 rounded;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid #252D32;
+    background-color: #121619;
+    padding: 0.5rem 0.875rem;
+    font-size: 13px;
+    font-weight: 500;
+    color: #F4F7F8;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .btn:hover {
+    border-color: rgba(0, 229, 190, 0.5);
+    background-color: #181D21;
+    color: #FFFFFF;
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
   }
   .btn-primary {
-    @apply border-teal/40 bg-teal/10 text-teal hover:bg-teal hover:text-darkBg font-semibold shadow-glowTeal;
+    border-color: rgba(0, 229, 190, 0.4);
+    background-color: rgba(0, 229, 190, 0.1);
+    color: #00E5BE;
+    font-weight: 600;
+    box-shadow: 0 0 16px rgba(0, 229, 190, 0.25);
+  }
+  .btn-primary:hover {
+    background-color: #00E5BE;
+    color: #0B0D0F;
   }
   .btn-danger {
-    @apply border-risk-critical/40 bg-risk-critical/10 text-risk-critical hover:bg-risk-critical hover:text-white font-semibold;
+    border-color: rgba(255, 91, 101, 0.4);
+    background-color: rgba(255, 91, 101, 0.1);
+    color: #FF5B65;
+    font-weight: 600;
+  }
+  .btn-danger:hover {
+    background-color: #FF5B65;
+    color: #FFFFFF;
   }
   .btn-sm {
-    @apply px-2.5 py-1 text-xs;
+    padding: 0.25rem 0.625rem;
+    font-size: 12px;
   }
   .input {
-    @apply w-full border border-borders bg-secondary/80 px-3 py-2 text-[13px] text-textMain placeholder-textMuted/60 outline-none transition-colors focus:border-teal/60 focus:ring-1 focus:ring-teal/30 rounded font-mono;
+    width: 100%;
+    border: 1px solid #252D32;
+    background-color: rgba(24, 29, 33, 0.8);
+    padding: 0.5rem 0.75rem;
+    font-size: 13px;
+    color: #F4F7F8;
+    outline: none;
+    transition: border-color 0.15s ease;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  .input:focus {
+    border-color: rgba(0, 229, 190, 0.6);
+    box-shadow: 0 0 0 1px rgba(0, 229, 190, 0.3);
   }
   .panel {
-    @apply border border-borders bg-panel/90 shadow-panel backdrop-blur-md rounded-lg;
+    border: 1px solid #252D32;
+    background-color: rgba(18, 22, 25, 0.9);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(12px);
+    border-radius: 8px;
   }
   .glass-card {
     background: rgba(18, 22, 25, 0.75);

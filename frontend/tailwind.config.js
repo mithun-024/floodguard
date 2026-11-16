@@ -26,6 +26,8 @@ export default {
         },
         textMain: "#F4F7F8",
         textMuted: "#8B979F",
+        "text-main": "#F4F7F8",
+        "text-muted": "#8B979F",
         // legacy palette fallback
         forest: "#121619",
         charcoal: "#0B0D0F",
