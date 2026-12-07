@@ -73,7 +73,7 @@ The `Dockerfile` builds the React app and serves it plus the API from FastAPI (R
 
 ```bash
 cd backend && python -m pytest -q   # 9 workflow tests, external services mocked
-cd frontend && npm run build        # type-check + production build
+cd frontend && npm run build  .      # type-check + production build
 ```
 
 ## Known limitations
